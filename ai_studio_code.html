@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HELBALT - Sistema de Eventos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --accent: #fbbf24;
+            --success: #22c55e;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body { background-color: var(--light); color: var(--dark); line-height: 1.6; }
+
+        /* Utilitários */
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .hidden { display: none !important; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 20px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.3s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+
+        /* Cabeçalho */
+        header { background: var(--dark); color: white; padding: 1rem 0; text-align: center; margin-bottom: 2rem; }
+        header span { color: var(--accent); font-weight: bold; }
+
+        /* Login */
+        #login-section { max-width: 400px; margin: 100px auto; text-align: center; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; margin-top: 5px; }
+
+        /* Dashboard */
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { background: #e2e8f0; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
+        .tab-btn.active { background: var(--primary); color: white; }
+
+        /* Grid de Eventos */
+        .month-section { margin-top: 30px; }
+        .month-title { border-left: 5px solid var(--primary); padding-left: 15px; margin-bottom: 15px; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; }
+        
+        .events-grid { display: grid; grid-template-columns: repeat(auto-fill, min-minmax(300px, 1fr)); gap: 20px; }
+        @media (min-width: 768px) { .events-grid { grid-template-columns: 1fr 1fr; } }
+        
+        .event-card { border: 1px solid #eee; position: relative; overflow: hidden; }
+        .event-card .status { position: absolute; top: 10px; right: 10px; font-size: 0.8rem; padding: 4px 8px; border-radius: 4px; background: #dcfce7; color: #166534; }
+
+        /* Publicidade */
+        .ad-banner { background: linear-gradient(135deg, #1e293b, #334155); color: white; padding: 30px; border-radius: 12px; margin-top: 40px; text-align: center; border: 2px dashed var(--accent); }
+
+        /* Admin Form */
+        .admin-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        @media (max-width: 600px) { .admin-form-grid { grid-template-columns: 1fr; } }
+
+        /* Search Bar */
+        .search-container { margin-bottom: 20px; }
+        .search-input { font-size: 1rem; border-color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>HELBALT <span>AGENDA</span></h1>
+        <p id="user-welcome" class="hidden"></p>
+    </header>
+
+    <div class="container">
+        
+        <!-- SECÇÃO DE LOGIN -->
+        <section id="login-section" class="card">
+            <h2>Acesso ao Cliente</h2>
+            <p style="margin-bottom: 20px; color: var(--secondary);">Insira o seu número de cliente fornecido pela HELBALT</p>
+            <div class="input-group">
+                <input type="text" id="client-id-input" placeholder="Ex: 1, 2, 3...">
+            </div>
+            <button class="btn btn-primary" style="width: 100%" onclick="handleLogin()">Entrar no Portal</button>
+            <p style="margin-top: 15px; font-size: 0.8rem; color: var(--secondary);" onclick="toggleAdmin()">Acesso Administrativo</p>
+        </section>
+
+        <!-- PORTAL DO CLIENTE -->
+        <section id="client-portal" class="hidden">
+            <div class="search-container">
+                <input type="text" id="search-bar" class="search-input" placeholder="Pesquisar por data, local ou tipo de evento..." onkeyup="filterEvents()">
+            </div>
+
+            <div id="events-container">
+                <!-- Renderização via JS -->
+            </div>
+
+            <!-- SECÇÃO DE PUBLICIDADE -->
+            <div class="ad-banner">
+                <h3>Transforme o seu momento em algo Épico!</h3>
+                <p>Já conhece os nossos pacotes de Vídeo Cinematográfico? 🎥</p>
+                <button class="btn btn-primary" style="margin-top: 15px; background: var(--accent); color: var(--dark);">Saber Mais via WhatsApp</button>
+            </div>
+            
+            <button class="btn" style="margin-top: 20px;" onclick="logout()">Logout</button>
+        </section>
+
+        <!-- PAINEL ADMINISTRATIVO -->
+        <section id="admin-panel" class="hidden">
+            <div class="nav-tabs">
+                <button class="tab-btn active">Cadastrar Evento</button>
+                <button class="tab-btn" onclick="logout()">Sair</button>
+            </div>
+
+            <div class="card">
+                <h3>Novo Agendamento</h3>
+                <div class="admin-form-grid">
+                    <div class="input-group"><label>Nº Cliente (ID)</label><input type="number" id="adm-id"></div>
+                    <div class="input-group"><label>Nome Completo</label><input type="text" id="adm-nome"></div>
+                    <div class="input-group"><label>Telefone</label><input type="text" id="adm-tel"></div>
+                    <div class="input-group"><label>Data do Evento</label><input type="date" id="adm-data"></div>
+                    <div class="input-group"><label>Horário</label><input type="text" id="adm-hora" placeholder="Ex: 18h-22h"></div>
+                    <div class="input-group"><label>Localização</label><input type="text" id="adm-local"></div>
+                    <div class="input-group"><label>Tipo de Evento</label>
+                        <select id="adm-tipo">
+                            <option value="Casamento">Casamento</option>
+                            <option value="Noivado">Noivado</option>
+                            <option value="Aniversário">Aniversário</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </div>
+                    <div class="input-group"><label>Pacote</label><input type="text" id="adm-pacote"></div>
+                    <div class="input-group"><label>Valor Pago</label><input type="text" id="adm-valor"></div>
+                </div>
+                <button class="btn btn-primary" onclick="saveEvent()">Guardar Agendamento</button>
+            </div>
+
+            <div class="card">
+                <h3>Eventos Cadastrados</h3>
+                <div id="admin-list">
+                    <!-- Lista de controlo admin -->
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // DADOS INICIAIS (Baseado na tua planilha)
+        let events = JSON.parse(localStorage.getItem('helbalt_events')) || [
+            { id: "1", nome: "Lourdes Kandala", tel: "922 525 662", data: "2025-01-03", hora: "21h-23h", local: "Benfica zona verde", tipo: "Casamento", pacote: "Visão Ampla", valor: "57.800,00" },
+            { id: "2", nome: "Inês Da conceição", tel: "949 238 650", data: "2025-01-11", hora: "18h-21h", local: "Sambizanga Rua 12", tipo: "Noivado", pacote: "Visão Ampla (3h)", valor: "65.000,00" },
+            { id: "3", nome: "Miguel Domingos", tel: "926 863 385", data: "2025-01-24", hora: "20h-04h", local: "Via expressa", tipo: "Casamento", pacote: "Visão Completa", valor: "100.000,00" },
+            { id: "5", nome: "Eliandra André", tel: "944 871 868", data: "2025-01-25", hora: "18h-02h", local: "Kilamba", tipo: "Aniversário", pacote: "Visão Completa", valor: "100.000,00" }
+        ];
+
+        let currentUser = null;
+
+        // LOGIN LOGIC
+        function handleLogin() {
+            const idInput = document.getElementById('client-id-input').value;
+            const userEvents = events.filter(e => e.id === idInput);
+
+            if (idInput === 'admin') {
+                showSection('admin-panel');
+                renderAdminList();
+            } else if (userEvents.length > 0) {
+                currentUser = userEvents[0].nome;
+                showSection('client-portal');
+                document.getElementById('user-welcome').innerText = `Bem-vindo, ${currentUser}`;
+                document.getElementById('user-welcome').classList.remove('hidden');
+                renderClientEvents(userEvents);
+            } else {
+                alert("ID não encontrado. Verifique o número ou contacte o suporte.");
+            }
+        }
+
+        function toggleAdmin() {
+            document.getElementById('client-id-input').value = 'admin';
+            handleLogin();
+        }
+
+        function logout() {
+            location.reload();
+        }
+
+        function showSection(id) {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('client-portal').classList.add('hidden');
+            document.getElementById('admin-panel').classList.add('hidden');
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        // RENDER CLIENT PORTAL
+        function renderClientEvents(dataToRender) {
+            const container = document.getElementById('events-container');
+            container.innerHTML = '';
+
+            // Agrupar por Mês
+            const grouped = dataToRender.reduce((acc, event) => {
+                const date = new Date(event.data);
+                const monthYear = date.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' });
+                if (!acc[monthYear]) acc[monthYear] = [];
+                acc[monthYear].push(event);
+                return acc;
+            }, {});
+
+            for (const month in grouped) {
+                const section = document.createElement('div');
+                section.className = 'month-section';
+                section.innerHTML = `<h2 class="month-title">${month}</h2>`;
+                
+                const grid = document.createElement('div');
+                grid.className = 'events-grid';
+
+                grouped[month].forEach(event => {
+                    grid.innerHTML += `
+                        <div class="card event-card">
+                            <span class="status">Confirmado</span>
+                            <h3 style="color: var(--primary)">${event.tipo}</h3>
+                            <p><strong>📅 Data:</strong> ${event.data.split('-').reverse().join('/')}</p>
+                            <p><strong>⏰ Horário:</strong> ${event.hora}</p>
+                            <p><strong>📍 Local:</strong> ${event.local}</p>
+                            <hr style="margin: 10px 0; opacity: 0.2">
+                            <p style="font-size: 0.9rem"><strong>Pacote:</strong> ${event.pacote}</p>
+                            <p style="font-size: 0.9rem"><strong>Valor:</strong> ${event.valor} Kz</p>
+                        </div>
+                    `;
+                });
+                section.appendChild(grid);
+                container.appendChild(section);
+            }
+        }
+
+        // SEARCH FILTER
+        function filterEvents() {
+            const term = document.getElementById('search-bar').value.toLowerCase();
+            const idInput = document.getElementById('client-id-input').value;
+            const userEvents = events.filter(e => e.id === idInput);
+            
+            const filtered = userEvents.filter(e => 
+                e.tipo.toLowerCase().includes(term) || 
+                e.local.toLowerCase().includes(term) ||
+                e.data.includes(term)
+            );
+            renderClientEvents(filtered);
+        }
+
+        // ADMIN LOGIC
+        function saveEvent() {
+            const newEvent = {
+                id: document.getElementById('adm-id').value,
+                nome: document.getElementById('adm-nome').value,
+                tel: document.getElementById('adm-tel').value,
+                data: document.getElementById('adm-data').value,
+                hora: document.getElementById('adm-hora').value,
+                local: document.getElementById('adm-local').value,
+                tipo: document.getElementById('adm-tipo').value,
+                pacote: document.getElementById('adm-pacote').value,
+                valor: document.getElementById('adm-valor').value
+            };
+
+            if(!newEvent.id || !newEvent.nome) return alert("Preencha os campos obrigatórios!");
+
+            events.push(newEvent);
+            localStorage.setItem('helbalt_events', JSON.stringify(events));
+            alert("Evento agendado com sucesso!");
+            renderAdminList();
+            clearAdminForm();
+        }
+
+        function renderAdminList() {
+            const list = document.getElementById('admin-list');
+            list.innerHTML = events.map((e, index) => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee;">
+                    <span><strong>ID: ${e.id}</strong> - ${e.nome} (${e.data})</span>
+                    <button class="btn" style="background: #fee2e2; color: #b91c1c; padding: 5px 10px;" onclick="deleteEvent(${index})">Remover</button>
+                </div>
+            `).join('');
+        }
+
+        function deleteEvent(index) {
+            if(confirm("Deseja remover este agendamento?")) {
+                events.splice(index, 1);
+                localStorage.setItem('helbalt_events', JSON.stringify(events));
+                renderAdminList();
+            }
+        }
+
+        function clearAdminForm() {
+            document.querySelectorAll('#admin-panel input').forEach(i => i.value = '');
+        }
+    </script>
+</body>
+</html>
